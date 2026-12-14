@@ -15,4 +15,8 @@ test('either shift holds shift', () => { const k = STK.createKeys(); k.down('Shi
   assertEqual(k.frame().held.shift, true); });
 test('losing focus releases everything', () => { const k = STK.createKeys(); k.down('KeyD'); k.frame(); k.blur();
   assertEqual(k.frame().held.right, false); });
+test('a key pressed with Cmd, Ctrl or Alt is left to the browser', () => { const k = STK.createKeys();
+  assertEqual(k.down('KeyR', true), false); const a = k.frame();
+  assertEqual([a.held.restart, a.pressed.restart], [false, false]);
+  assertEqual(k.down('KeyR'), true); assertEqual(k.frame().pressed.restart, true); });
 }

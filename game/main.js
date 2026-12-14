@@ -50,7 +50,7 @@
     }
 
     window.addEventListener('keydown', function (e) {
-      if (keys.down(e.code)) e.preventDefault();
+      if (keys.down(e.code, e.metaKey || e.ctrlKey || e.altKey)) e.preventDefault();
     });
     window.addEventListener('keyup', function (e) { keys.up(e.code); });
     window.addEventListener('blur', function () { keys.blur(); });

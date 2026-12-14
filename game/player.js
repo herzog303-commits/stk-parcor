@@ -73,7 +73,9 @@
     function offer(y, id, kind) { if (!landing || y < landing.y) landing = { y: y, id: id, kind: kind }; }
     for (i = 0; i < solids.length; i++) {
       s = solids[i];
-      if (STK.rectsOverlap(rect, s) && prevY <= s.y + 0.01) offer(s.y, s.id, world.pieces[s.id].type);
+      // A platform that just moved up is compared from where its top was before it moved.
+      var rose = Math.max(0, -(world.pieces[s.id].moved || 0));
+      if (STK.rectsOverlap(rect, s) && prevY <= s.y + rose + 0.01) offer(s.y, s.id, world.pieces[s.id].type);
     }
     world.pieces.forEach(function (piece) {
       if (piece.type === 'ramp' && p.x >= piece.x && p.x <= piece.x + piece.w) {

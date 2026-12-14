@@ -127,6 +127,30 @@ Where a guess is a number, the name in `design/tuning.js` is shown `like this`.
 
 ---
 
+## A problem in the game right now: free points
+
+A tester found ways to get as many points as you like without going anywhere:
+
+- Stand at the start. Jump, flip, land. Do it again. 100 points every time, forever.
+- Jump, dive, land in a slide, jump, dive... The combo never ends.
+- Stand in front of a blue wall and tap Shift over and over. 50 points each tap.
+- Slide back and forth under the hanging wall. 30 points each time.
+
+So you can unlock every piece of clothing on the first platform of Level 1.
+You fixed this for trampolines (they fall after one flip). The other tricks need a rule too.
+Claude did not pick one, because this is a designer's decision. Some ideas:
+
+- Each wall, blue wall and hanging wall only scores once per run.
+- A flip only scores off a trampoline, or only if the jump was long or high enough.
+- A dive only scores when it goes through a hole in a wall.
+- Doing the same trick twice in a row is worth less each time.
+- Something better that you think of.
+
+Also on Level 2: if you flip off the trampoline and steer back onto roof 3, the trampoline is gone.
+You can still get to roof 4 with a slide then a jump, but it is hard. Or press R. Is that OK?
+
+---
+
 ## Questions to think about
 
 These don't have right answers. They are what a game designer decides.

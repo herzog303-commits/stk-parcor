@@ -29,7 +29,8 @@ STK.addLevel({
     { type: 'platform', x: 2150, y: 600, w: 150, h: 40 },
     { type: 'trampoline', x: 2160, y: 590, w: 130 },
 
-    // ROOF 4 - higher up. You need the trampoline to reach it.
+    // ROOF 4 - higher up. The trampoline gets you there.
+    // (If the trampoline has fallen, a slide then a jump off roof 3 can just make it. Or press R.)
     { type: 'platform', x: 2380, y: 470, w: 620, h: 40 },
 
     // The last wall, right on the edge. Slide, jump, then dive through the hole...

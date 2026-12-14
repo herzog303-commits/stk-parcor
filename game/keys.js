@@ -13,9 +13,10 @@
     var downCodes = {}, pressed = {};
     return {
       // Returns true when the key is one of ours, so the page can stop it scrolling.
-      down: function (code) {
+      // A key pressed together with Cmd, Ctrl or Alt belongs to the browser (Cmd+R is refresh), not the game.
+      down: function (code, withModifier) {
         var action = STK.actionForCode(code);
-        if (!action) return false;
+        if (!action || withModifier) return false;
         if (!downCodes[code]) { downCodes[code] = true; pressed[action] = true; }   // key repeat is ignored
         return true;
       },

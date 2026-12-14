@@ -69,4 +69,17 @@ test('standing emits grounded, jumping does not', () => {
   F.sim(w, STK.STEP, F.press('jump'));
   assertEqual(F.sim(w, 0.1, STK.noInput()).filter(e => e.type === 'grounded').length, 0);
 });
+test('landing on a moving platform while it is rising never falls through', () => {
+  let missed = 0;
+  for (let d = 1; d < 80; d += 0.37) {
+    const l = F.flat([{type:'movingPlatform', x:400, y:150, w:200, h:20, moveY:120, seconds:4}]);
+    const w = STK.createWorld(l, T());
+    w.time = 2.2; STK.movePieces(w, 0);                 // the second half of its trip: on the way back up
+    const mp = w.pieces[2];
+    w.player.x = 500; w.player.y = mp.y + mp.offsetY - d; w.player.state = 'air';
+    F.sim(w, 0.5, STK.noInput());
+    if (w.player.groundId !== 2) missed++;
+  }
+  assertEqual(missed, 0);
+});
 }
