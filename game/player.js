@@ -10,7 +10,11 @@
       state: 'ground', rotation: 0,
       groundId: null,      // the piece being stood on
       coyote: 0,           // time left in which a jump still works after leaving an edge
-      buffer: 0            // time left in which an early jump press still counts
+      buffer: 0,           // time left in which an early jump press still counts
+      carry: 0,            // extra speed carried into the air from a slide, a ride or a trampoline
+      slideTime: 0,        // time left in the current slide
+      slidUnder: {},       // hanging walls already scored in this slide
+      dived: false         // one dive per time in the air
     };
   };
 
@@ -92,24 +96,75 @@
     return best;
   }
 
+  function roomToStand(world, p) { return !hitSolid(world, rectFor(world, p, false)); }
+
   function jump(world, p) {
     var t = world.tuning;
     p.vy = -Math.sqrt(2 * t.gravity * t.jumpHeight);
+    p.carry = p.state === 'ground' ? 0 : Math.abs(p.vx);   // a slide or a ride keeps its speed
     p.state = 'air'; p.groundId = null; p.coyote = 0; p.buffer = 0;
   }
 
+  function startSlide(world, p, speed) {
+    var t = world.tuning;
+    p.state = 'slide'; p.slideTime = t.slideSeconds; p.slidUnder = {};
+    p.vx = p.facing * Math.max(t.slideSpeed, speed || 0);
+  }
+
   function land(world, p, landing) {
-    p.vy = 0; p.groundId = landing.id; p.state = 'ground';
+    p.vy = 0; p.groundId = landing.id; p.dived = false; p.carry = 0;
+    if (p.state === 'dive') {
+      if (p.vx) p.facing = p.vx > 0 ? 1 : -1;
+      startSlide(world, p, Math.abs(p.vx));
+    } else p.state = 'ground';
   }
 
   function leaveGround(world, p) {
+    p.carry = p.state === 'slide' ? Math.abs(p.vx) : 0;
     p.state = 'air'; p.groundId = null; p.vy = 0; p.coyote = world.tuning.coyoteTime;
   }
 
+  function heldDirection(input) { return (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0); }
+
   function steer(world, p, input) {
-    var dir = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
+    var dir = heldDirection(input);
     p.vx = dir * world.tuning.runSpeed;
     if (dir) p.facing = dir;
+  }
+
+  // In the air you steer as on the ground, but speed carried from a slide, ride or trampoline is kept
+  // until you steer against it.
+  function steerInAir(world, p, input) {
+    var dir = heldDirection(input), going = p.vx > 0 ? 1 : p.vx < 0 ? -1 : 0;
+    if (dir && going && dir !== going) p.carry = 0;
+    if (dir) { p.vx = dir * Math.max(world.tuning.runSpeed, p.carry); p.facing = dir; }
+    else p.vx = going * p.carry;
+  }
+
+  function slideStep(world, p, dt, events) {
+    var t = world.tuning, ground = p.groundId !== null ? world.pieces[p.groundId] : null;
+    var speed = Math.abs(p.vx);
+    if (ground && ground.type === 'ramp' && ground.h !== 0) {
+      p.facing = ground.h > 0 ? 1 : -1;                       // always downhill
+      speed = Math.max(speed, t.slideSpeed) + t.rampSlideBoost * dt;
+    } else {
+      speed = Math.max(speed, t.slideSpeed);
+      p.slideTime -= dt;
+    }
+    p.vx = p.facing * speed;
+    if (p.buffer > 0 && roomToStand(world, p)) { jump(world, p); return; }
+    if (p.slideTime <= 0 && roomToStand(world, p)) { p.state = 'ground'; p.vx = 0; }
+  }
+
+  function scoreSlideUnder(world, p, events) {
+    var rect = STK.playerRect(world);
+    world.pieces.forEach(function (piece) {
+      if (piece.type !== 'hangingWall' || p.slidUnder[piece.id]) return;
+      if (rect.x < piece.x + piece.w && rect.x + rect.w > piece.x && piece.y + piece.h <= rect.y + 0.01) {
+        p.slidUnder[piece.id] = true;
+        events.push({ type: 'trick', trick: 'slideUnder' });
+      }
+    });
   }
 
   STK.stepWorld = function (world, input, dt) {
@@ -127,15 +182,23 @@
     if (p.state === 'ground') {
       steer(world, p, input);
       if (p.buffer > 0) jump(world, p);
+      else if (input.pressed.space) startSlide(world, p, 0);
+    } else if (p.state === 'slide') {
+      slideStep(world, p, dt, events);
     } else if (p.state === 'air') {
-      steer(world, p, input);
+      steerInAir(world, p, input);
       if (p.buffer > 0 && p.coyote > 0) jump(world, p);
+      else if (input.pressed.space && !p.dived) {
+        p.state = 'dive'; p.dived = true; p.coyote = 0;
+        p.vx = p.facing * t.diveSpeed; p.vy = t.diveDrop;
+        events.push({ type: 'trick', trick: 'dive' });
+      }
       p.coyote = Math.max(0, p.coyote - dt);
     }
 
     // Work out the move for this step, then take it in small pieces.
     var dx = p.vx * dt, dy = 0;
-    if (p.state === 'air') {
+    if (p.state === 'air' || p.state === 'dive') {
       dy = p.vy * dt + 0.5 * t.gravity * dt * dt;
       p.vy = Math.min(MAX_SPEED, p.vy + t.gravity * dt);
     }
@@ -143,13 +206,16 @@
     dx = Math.max(-cap, Math.min(cap, dx)); dy = Math.max(-cap, Math.min(cap, dy));
     var parts = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / MAX_MOVE));
     for (var i = 0; i < parts; i++) {
+      p.hitWall = false;
       moveX(world, p, dx / parts);
-      if (p.state === 'air') {
+      if (p.hitWall && p.state === 'dive') { p.vx = 0; dx = 0; }
+      if (p.state === 'air' || p.state === 'dive') {
         var landing = moveY(world, p, dy / parts);
         if (landing) land(world, p, landing);
       } else if (onGround(p)) {
         if (!stick(world, p, 4 + Math.abs(dx / parts) * 2)) leaveGround(world, p);
       }
+      if (p.state === 'slide') scoreSlideUnder(world, p, events);
     }
 
     if (p.state === 'ground') events.push({ type: 'grounded' });
