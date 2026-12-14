@@ -14,7 +14,14 @@
       carry: 0,            // extra speed carried into the air from a slide, a ride or a trampoline
       slideTime: 0,        // time left in the current slide
       slidUnder: {},       // hanging walls already scored in this slide
-      dived: false         // one dive per time in the air
+      dived: false,        // one dive per time in the air
+      rideId: null,        // the blue wall being ridden
+      ridden: {},          // blue walls already ridden since last touching the ground
+      flipDir: 0,          // 1 front flip, -1 back flip, 0 not flipping
+      flipTime: 0,         // how long the current flip has been going
+      flipQueued: 0,       // a flip pressed during a flip, waiting its turn
+      crashTime: 0,        // time left lying on the ground after a crash
+      trampolineId: null   // the trampoline that threw the figure, while still in the air from it
     };
   };
 
@@ -74,6 +81,10 @@
         if (prevY <= ry + 1 && p.y >= ry) offer(ry, piece.id, 'ramp');
       }
     });
+    world.pieces.forEach(function (piece) {
+      if (piece.type === 'trampoline' && !piece.fallen && rect.x < piece.x + piece.w && rect.x + rect.w > piece.x &&
+          prevY <= piece.y + 0.01 && p.y >= piece.y) offer(piece.y, piece.id, 'trampoline');
+    });
     if (landing) p.y = landing.y;
     return landing;
   }
@@ -111,9 +122,68 @@
     p.vx = p.facing * Math.max(t.slideSpeed, speed || 0);
   }
 
-  function land(world, p, landing) {
-    p.vy = 0; p.groundId = landing.id; p.dived = false; p.carry = 0;
-    if (p.state === 'dive') {
+  function stopFlip(p) { p.flipDir = 0; p.flipTime = 0; p.flipQueued = 0; p.rotation = 0; }
+
+  function startFlip(world, p, dir) {
+    p.flipDir = dir; p.flipTime = 0; p.rotation = 0;
+    if (p.trampolineId !== null) {           // flipping off a trampoline knocks it down
+      var tramp = world.pieces[p.trampolineId];
+      if (!tramp.fallen) { tramp.fallen = true; tramp.fallenAt = world.time; }
+    }
+  }
+
+  function flipStep(world, p, input, dt, events) {
+    var pressed = input.pressed.front ? 1 : input.pressed.back ? -1 : 0;
+    if (pressed) { if (p.flipDir) p.flipQueued = pressed; else startFlip(world, p, pressed); }
+    if (!p.flipDir) return;
+    p.flipTime += dt;
+    if (p.flipTime >= world.tuning.flipSeconds - 1e-9) {
+      events.push({ type: 'trick', trick: p.flipDir > 0 ? 'frontFlip' : 'backFlip' });
+      var next = p.flipQueued;
+      stopFlip(p);
+      if (next) startFlip(world, p, next);
+    } else p.rotation = p.flipDir * 2 * Math.PI * p.flipTime / world.tuning.flipSeconds;
+  }
+
+  function bounce(world, p, landing, events) {
+    var t = world.tuning, angle = t.trampolineAngle * Math.PI / 180;
+    if (p.flipDir) events.push({ type: 'crash' });
+    stopFlip(p);
+    p.state = 'air'; p.facing = 1; p.groundId = null; p.coyote = 0;
+    p.vx = t.trampolinePower * Math.sin(angle); p.vy = -t.trampolinePower * Math.cos(angle);
+    p.carry = Math.abs(p.vx); p.dived = false; p.ridden = {}; p.trampolineId = landing.id;
+    world.pieces[landing.id].bouncedAt = world.time;
+  }
+
+  function startRide(world, p, wall, events) {
+    stopFlip(p);
+    p.state = 'wallRide'; p.rideId = wall.id; p.ridden[wall.id] = true; p.groundId = null;
+    p.vy = 0; p.vx = p.facing * world.tuning.wallRideSpeed; p.dived = false; p.coyote = 0;
+    events.push({ type: 'trick', trick: 'wallRide' });
+  }
+
+  function tryRide(world, p, input, events) {
+    if (!input.pressed.shift || p.flipDir) return false;
+    var rect = STK.playerRect(world);
+    for (var i = 0; i < world.pieces.length; i++) {
+      var piece = world.pieces[i];
+      if (piece.type === 'blueWall' && !p.ridden[piece.id] && STK.rectsOverlap(rect, piece)) {
+        startRide(world, p, piece, events); return true;
+      }
+    }
+    return false;
+  }
+
+  function endRide(p) { p.carry = Math.abs(p.vx); p.state = 'air'; p.rideId = null; p.vy = 0; }
+
+  function land(world, p, landing, events) {
+    if (landing.kind === 'trampoline') { bounce(world, p, landing, events); return; }
+    p.vy = 0; p.groundId = landing.id; p.dived = false; p.carry = 0; p.ridden = {}; p.trampolineId = null;
+    if (p.flipDir) {                         // landed in the middle of a flip
+      stopFlip(p);
+      p.state = 'crash'; p.crashTime = world.tuning.crashSeconds; p.vx = 0;
+      events.push({ type: 'crash' });
+    } else if (p.state === 'dive') {
       if (p.vx) p.facing = p.vx > 0 ? 1 : -1;
       startSlide(world, p, Math.abs(p.vx));
     } else p.state = 'ground';
@@ -182,18 +252,26 @@
     if (p.state === 'ground') {
       steer(world, p, input);
       if (p.buffer > 0) jump(world, p);
+      else if (tryRide(world, p, input, events)) { /* riding now */ }
       else if (input.pressed.space) startSlide(world, p, 0);
+    } else if (p.state === 'crash') {
+      p.vx = 0; p.crashTime -= dt;
+      if (p.crashTime <= 0) p.state = 'ground';
+    } else if (p.state === 'wallRide') {
+      if (p.buffer > 0) { p.rideId = null; jump(world, p); }
     } else if (p.state === 'slide') {
       slideStep(world, p, dt, events);
     } else if (p.state === 'air') {
       steerInAir(world, p, input);
       if (p.buffer > 0 && p.coyote > 0) jump(world, p);
-      else if (input.pressed.space && !p.dived) {
+      else if (tryRide(world, p, input, events)) { /* riding now */ }
+      else if (input.pressed.space && !p.dived && !p.flipDir) {
         p.state = 'dive'; p.dived = true; p.coyote = 0;
         p.vx = p.facing * t.diveSpeed; p.vy = t.diveDrop;
         events.push({ type: 'trick', trick: 'dive' });
       }
       p.coyote = Math.max(0, p.coyote - dt);
+      if (p.state === 'air') flipStep(world, p, input, dt, events);
     }
 
     // Work out the move for this step, then take it in small pieces.
@@ -211,14 +289,17 @@
       if (p.hitWall && p.state === 'dive') { p.vx = 0; dx = 0; }
       if (p.state === 'air' || p.state === 'dive') {
         var landing = moveY(world, p, dy / parts);
-        if (landing) land(world, p, landing);
+        if (landing) land(world, p, landing, events);
+      } else if (p.state === 'wallRide') {
+        if (p.hitWall || !STK.rectsOverlap(STK.playerRect(world), world.pieces[p.rideId])) endRide(p);
       } else if (onGround(p)) {
         if (!stick(world, p, 4 + Math.abs(dx / parts) * 2)) leaveGround(world, p);
       }
       if (p.state === 'slide') scoreSlideUnder(world, p, events);
     }
 
-    if (p.state === 'ground') events.push({ type: 'grounded' });
+    if (p.state === 'ground') { events.push({ type: 'grounded' }); p.ridden = {}; }
+    else if (p.state === 'slide') p.ridden = {};
     if (STK.overlapping(world, STK.playerRect(world), 'finish')) events.push({ type: 'finish' });
     if (p.y > world.level.fallY) events.push({ type: 'fell' });
     return events;
