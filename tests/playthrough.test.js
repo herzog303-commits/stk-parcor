@@ -48,4 +48,31 @@ test('level 1 has every teaching piece and a prompt for each key', () => {
   const text = STK.levels[0].prompts.map(p => p.text).join(' ');
   ['A and D','W','Space','Shift','Arrow'].forEach(k => assertTrue(text.includes(k), k));
 });
+
+const LEVEL2_SCRIPT = [
+  { at: 0,    hold: R },
+  { at: 485,  hold: R, press: ['jump'] },    // running jump over the big gap
+  { at: 1110, hold: R, press: ['shift'] },   // ride the billboard
+  { at: 2235, hold: R, press: ['front'] },   // flip off the trampoline
+  { at: 2700, hold: R, press: ['space'] },   // slide for speed...
+  { at: 2830, hold: R, press: ['jump'] },    // ...jump...
+  { at: 2940, hold: R, press: ['space'] }    // ...and dive into the finish line
+];
+
+test('level 2 can be finished', () => {
+  const r = STK.fixtures.playthrough(STK.levels[1], STK.tuning, LEVEL2_SCRIPT, 60);
+  assertTrue(r.finished, 'stopped at x=' + Math.round(r.x)); assertTrue(r.score > 0);
+});
+test('level 2 cannot be finished without the billboard ride', () => {
+  const r = STK.fixtures.playthrough(STK.levels[1], STK.tuning, LEVEL2_SCRIPT.map(s => ({...s, press: (s.press || []).filter(p => p !== 'shift')})), 60);
+  assertEqual(r.finished, false);
+});
+test('level 2 ending needs the dive', () => {
+  const r = STK.fixtures.playthrough(STK.levels[1], STK.tuning, LEVEL2_SCRIPT.map(s => ({...s, press: (s.press || []).filter(p => p !== 'space')})), 60);
+  assertEqual(r.finished, false);
+});
+test('level 2 has a billboard and a trampoline', () => {
+  const p = STK.levels[1].pieces;
+  assertTrue(p.some(x => x.type === 'blueWall' && x.look === 'billboard')); assertTrue(p.some(x => x.type === 'trampoline'));
+});
 }

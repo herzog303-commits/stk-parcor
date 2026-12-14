@@ -188,6 +188,47 @@
     ctx.restore();
   }
 
+  // ---------------------------------------------------------------- rooftops scenery
+
+  // The same "random" number every time for the same place, so windows do not flicker.
+  function chance(a, b) {
+    var n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+
+  // A platform drawn as the top of a building, with its wall running down off the screen.
+  STK.drawBuilding = function (ctx, p, level) {
+    var color = level.platformColor || '#56618f', deep = 1600;
+    ctx.fillStyle = color; ctx.fillRect(p.x, p.y, p.w, deep);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(p.x, p.y + 12, p.w, deep);      // the wall is darker than the roof edge
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(p.x - 4, p.y, p.w + 8, 4); // the lip of the roof
+    var cols = Math.floor((p.w - 20) / 34), gap = (p.w - cols * 34) / 2;
+    for (var c = 0; c < cols; c++) for (var r = 0; r < 26; r++) {
+      var lit = chance(p.x + c, p.y + r) > 0.62;
+      ctx.fillStyle = lit ? 'rgba(255,214,110,0.85)' : 'rgba(0,0,0,0.3)';
+      ctx.fillRect(p.x + gap + c * 34 + 8, p.y + 34 + r * 44, 18, 26);
+    }
+  };
+
+  // Far away buildings and stars. They slide past more slowly than the level.
+  STK.drawSkyline = function (ctx, cam, level) {
+    var i, x;
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    for (i = 0; i < 70; i++) {
+      x = (chance(i, 1) * 1400 - cam.x * 0.05) % 1400; if (x < 0) x += 1400;
+      ctx.fillRect(x, chance(i, 2) * 330, 2, 2);
+    }
+    [{ slow: 0.15, shade: 'rgba(255,255,255,0.05)', tall: 330, step: 150 },
+     { slow: 0.35, shade: 'rgba(255,255,255,0.08)', tall: 230, step: 110 }].forEach(function (layer, n) {
+      var first = Math.floor(cam.x * layer.slow / layer.step) - 1;
+      ctx.fillStyle = layer.shade;
+      for (i = first; i < first + VIEW_W / layer.step + 3; i++) {
+        var h = 90 + chance(i, 7 + n) * layer.tall, w = layer.step * (0.55 + chance(i, 11 + n) * 0.4);
+        ctx.fillRect(i * layer.step - cam.x * layer.slow, VIEW_H - h - cam.y * 0.04 * (n + 1), w, VIEW_H * 2);
+      }
+    });
+  };
+
   function drawPieces(ctx, run, playerRect) {
     var world = run.world, level = world.level, color = level.platformColor || '#fff';
     var roofs = level.scenery === 'rooftops';
