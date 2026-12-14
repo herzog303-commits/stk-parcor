@@ -6,7 +6,11 @@ var STK = {
   ACTIONS: ['left', 'right', 'jump', 'space', 'shift', 'front', 'back', 'restart', 'enter', 'down', 'escape', 'debug']
 };
 
-STK.addLevel = function (level) { STK.levels.push(level); };
+STK.loadedLevelFiles = [];   // which level files really loaded, so a broken one can be named
+STK.addLevel = function (level) {
+  STK.levels.push(level);
+  if (typeof document !== 'undefined' && document.currentScript) STK.loadedLevelFiles.push(document.currentScript.src);
+};
 
 STK.noInput = function () {
   var input = { held: {}, pressed: {} };

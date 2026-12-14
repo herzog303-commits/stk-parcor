@@ -23,9 +23,9 @@
     box.style.display = 'block';
   }
   window.addEventListener('error', function (e) {
-    var file = (e.filename || '').split('/').slice(-2).join('/') || 'a file';
-    STK_LOAD_ERRORS.push(file + ', line ' + (e.lineno || '?') + ': ' + e.message);
-    stkShowErrors(STK_LOAD_ERRORS);
+    // Opened from a folder, the browser hides which file broke; main.js works that out instead.
+    if (e.filename) STK_LOAD_ERRORS.push(e.filename.split('/').slice(-2).join('/') + ', line ' + (e.lineno || '?') + ': ' + e.message);
+    else STK_LOAD_ERRORS.push('');
   });
 </script>
 <script src="game/core.js"></script>

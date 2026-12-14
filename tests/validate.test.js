@@ -35,4 +35,9 @@ test('clothes slot must start with a free item', () => {
   assertEqual(STK.validate(t, [STK.fixtures.flat()]),
     ['design/tuning.js: the first head item must have score 0 so there is always something to wear']);
 });
+test('a level file that did not load is named', () =>
+  assertEqual(STK.missingFiles(['file:///g/design/levels/level1.js', 'file:///g/design/levels/level2.js'], ['file:///g/design/levels/level1.js']),
+    ['design/levels/level2.js did not load. Look for a typo such as a missing comma or bracket.']));
+test('all level files loaded means nothing is missing', () =>
+  assertEqual(STK.missingFiles(['file:///g/design/levels/level1.js'], ['file:///g/design/levels/level1.js']), []));
 }

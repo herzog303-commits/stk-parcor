@@ -84,6 +84,14 @@
     });
   }
 
+  // Compares the level files the page asked for with the ones that really loaded.
+  STK.missingFiles = function (expectedSrcs, loadedSrcs) {
+    function shortName(src) { return String(src).split('/').slice(-3).join('/'); }
+    var loaded = loadedSrcs.map(shortName);
+    return expectedSrcs.map(shortName).filter(function (name) { return loaded.indexOf(name) < 0; })
+      .map(function (name) { return name + ' did not load. Look for a typo such as a missing comma or bracket.'; });
+  };
+
   STK.validate = function (tuning, levels) {
     var out = [];
     if (!tuning || typeof tuning !== 'object')
