@@ -46,7 +46,7 @@ STK.addLevel({
   // Words that float in the level. x is where, y is how far down, text is what it says.
   prompts: [
     { x: 200,  y: 270, text: 'A and D to move' },
-    { x: 470,  y: 270, text: 'W to jump' },
+    { x: 410,  y: 270, text: 'W to jump' },
     { x: 760,  y: 270, text: 'Space to slide down' },
     { x: 1150, y: 380, text: 'Right Arrow or Left Arrow\nto flip' },
     { x: 1580, y: 340, text: 'Space to slide under' },
