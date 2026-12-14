@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>STK PARCOR tests</title>
+<style>body { background: #111; color: #ddd; font: 15px/1.5 Menlo, monospace; padding: 24px; } pre { white-space: pre-wrap; }</style>
+</head>
+<body>
+<h3>STK PARCOR tests</h3>
+<pre id="out">Running...</pre>
+<script>window.addEventListener('error', function (e) { document.getElementById('out').textContent += '\nERROR in ' + e.filename + ' line ' + e.lineno + ': ' + e.message; });</script>
+<script src="game/core.js"></script>
+<script src="game/validate.js"></script>
+<script src="game/world.js"></script>
+<script src="game/player.js"></script>
+<script src="game/scoring.js"></script>
+<script src="game/run.js"></script>
+<script src="game/save.js"></script>
+<script src="game/keys.js"></script>
+<script src="design/tuning.js"></script>
+<script src="design/levels/level1.js"></script>
+<script src="design/levels/level2.js"></script>
+<script src="tests/harness.js"></script>
+<script src="tests/fixtures.js"></script>
+<script src="tests/validate.test.js"></script>
+<script src="tests/world.test.js"></script>
+<script src="tests/player-basics.test.js"></script>
+<script src="tests/player-slide-dive.test.js"></script>
+<script src="tests/player-tricks.test.js"></script>
+<script src="tests/scoring.test.js"></script>
+<script src="tests/run.test.js"></script>
+<script src="tests/save.test.js"></script>
+<script src="tests/keys.test.js"></script>
+<script src="tests/playthrough.test.js"></script>
+<script src="tests/finish.js"></script>
+</body>
+</html>

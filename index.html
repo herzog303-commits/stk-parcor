@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>STK PARCOR</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; background: #000; width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
+  #errors { display: none; position: fixed; inset: 0; margin: 0; padding: 24px; box-sizing: border-box;
+            background: #300; color: #fdd; font: 16px/1.5 Menlo, monospace; white-space: pre-wrap; overflow: auto; }
+</style>
+</head>
+<body>
+<canvas id="game" width="960" height="540"></canvas>
+<pre id="errors"></pre>
+<script>
+  // If any file has a typo, say which file and line instead of showing a blank page.
+  var STK_LOAD_ERRORS = [];
+  function stkShowErrors(lines) {
+    var box = document.getElementById('errors');
+    box.textContent = 'STK PARCOR could not start. Fix this and refresh:\n\n' + lines.join('\n');
+    box.style.display = 'block';
+  }
+  window.addEventListener('error', function (e) {
+    var file = (e.filename || '').split('/').slice(-2).join('/') || 'a file';
+    STK_LOAD_ERRORS.push(file + ', line ' + (e.lineno || '?') + ': ' + e.message);
+    stkShowErrors(STK_LOAD_ERRORS);
+  });
+</script>
+<script src="game/core.js"></script>
+<script src="game/validate.js"></script>
+<script src="game/world.js"></script>
+<script src="game/player.js"></script>
+<script src="game/scoring.js"></script>
+<script src="game/run.js"></script>
+<script src="game/save.js"></script>
+<script src="game/keys.js"></script>
+<script src="game/draw.js"></script>
+<script src="game/menu.js"></script>
+<script src="design/tuning.js"></script>
+<script src="design/levels/level1.js"></script>
+<script src="game/main.js"></script>
+</body>
+</html>
