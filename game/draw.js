@@ -16,7 +16,7 @@
   // Works out where every joint is for a pose. Local space: feet at (0, 0), up is negative y, facing +x.
   function skeleton(pose, H) {
     var u = H / 60, t = pose.time || 0;
-    var s = { hipH: 24 * u, lean: 0, legs: [[0.15, 0.05], [-0.15, -0.05]], arms: [[0.2, 0.35], [-0.2, 0.1]] };
+    var s = { hipH: 24 * u, lean: 0, legs: [[0.32, 0.22], [-0.32, -0.22]], arms: [[0.5, 0.3], [-0.5, -0.3]] };
     var state = pose.state, moving = Math.abs(pose.speed || 0) > 5;
 
     if (state === 'crash') {
