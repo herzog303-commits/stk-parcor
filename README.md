@@ -9,13 +9,16 @@ Double-click `index.html`. It opens in your web browser.
 | Key | What it does |
 |-----|--------------|
 | A / D | walk left / right |
-| W | jump |
-| Space | slide (on the ground), dive (in the air) |
-| Shift | wall ride, when you are in front of a blue glowing wall |
-| Right Arrow / Left Arrow | front flip / back flip (in the air) |
+| W or Space | jump |
+| S | slide (on the ground), dive (in the air) |
+| I | wall ride, when you are in front of a blue glowing wall |
+| Shift (hold) | sprint. The SPRINT bar at the top left shows how much is left |
+| L / J | front flip / back flip (in the air) |
 | R | restart the level |
 | Esc | back to the menu |
 | ` (next to 1) | show the boxes around solid things |
+
+Don't like the keys? Change them in the KEYS part of `design/tuning.js`.
 
 ## Change the game
 
@@ -24,7 +27,7 @@ Everything you can change is in the `design` folder. Open a file in a text edito
 
 - `design/tuning.js` has every number: how fast you run, how high you jump, how many points
   a flip is worth, and the clothes. Each one has a note saying what it does.
-- `design/levels/level1.js` and `level2.js` are the levels. Each level is a list of pieces.
+- `design/levels/level1.js` to `level20.js` are the levels. 1 to 7 are the city. 8 to 15 are the farm. 16 to 20 are the snowy mountains. Each level is a list of pieces.
 
 `RULES.md` lists every rule in the game and which number controls it.
 
@@ -42,15 +45,24 @@ Everything you can change is in the `design` folder. Open a file in a text edito
 | moving platform | `{ type: 'movingPlatform', x: 3080, y: 440, w: 120, h: 20, moveY: 120, seconds: 4 }` |
 | wall with a hole | `{ type: 'gapWall', x: 3700, y: 0, w: 20, h: 480, gapY: 330, gapH: 58 }` |
 | finish | `{ type: 'finish', x: 4000, y: 380, w: 40, h: 100 }` |
+| spikes | `{ type: 'spikes', x: 250, y: 480, w: 40, h: 20 }` (touch them and you restart) |
+| crumbling platform | `{ type: 'crumblePlatform', x: 360, y: 500, w: 120, h: 20, seconds: 0.5 }` (falls `seconds` after you land on it) |
+| fan | `{ type: 'fan', x: 250, y: 200, w: 100, h: 300, power: 700 }` (the box is the wind; jump into it and it lifts you) |
+| grass | `{ type: 'grass', x: 0, y: 640, w: 900, h: 600 }` (touch it and you restart; farm buildings stand on it) |
+| icy water | `{ type: 'water', x: 0, y: 640, w: 900, h: 600 }` (touch it and you restart; snow cabins and cliffs stand in it) |
 
 Every piece ends with a comma, except you don't need one after the last.
 
 ### Make a new level
 
-1. Copy `design/levels/level2.js` and call the copy `level3.js`.
+1. Copy `design/levels/level20.js` and call the copy `level21.js`.
 2. Change its name and its pieces.
-3. Open `index.html` in a text editor. Find the line with `level2.js` and add one just like it
-   underneath, with `level3.js`.
+3. Open `index.html` in a text editor. Find the line with `level20.js` and add one just like it
+   underneath, with `level21.js`. Do the same in `tests.html`.
+
+A level says how it looks with `scenery`: `'rooftops'` is the city, `'farm'` is the countryside
+(barns and cottages, cows for trampolines, hay bales for crumbling platforms), `'snow'` is the mountains
+(cabins, icy cliffs, hot tubs for trampolines, northern lights and falling snow), `'none'` is plain.
 
 ### If you see a red screen
 

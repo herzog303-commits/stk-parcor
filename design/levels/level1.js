@@ -47,10 +47,10 @@ STK.addLevel({
   prompts: [
     { x: 200,  y: 270, text: 'A and D to move' },
     { x: 410,  y: 270, text: 'W to jump' },
-    { x: 760,  y: 270, text: 'Space to slide down' },
-    { x: 1150, y: 380, text: 'Right Arrow or Left Arrow\nto flip' },
-    { x: 1580, y: 340, text: 'Space to slide under' },
-    { x: 1960, y: 280, text: 'Shift to wall ride\nthe blue glow' },
-    { x: 3540, y: 300, text: 'W then Space\nto dive through' }
+    { x: 760,  y: 270, text: 'S to slide down' },
+    { x: 1150, y: 380, text: 'L or J to flip' },
+    { x: 1580, y: 340, text: 'S to slide under' },
+    { x: 1960, y: 280, text: 'I to wall ride\nthe blue glow' },
+    { x: 3540, y: 300, text: 'W then S\nto dive through' }
   ]
 });

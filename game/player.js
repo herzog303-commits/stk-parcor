@@ -4,7 +4,7 @@
   var STEP_UP = 12;        // a lip this small is walked up, not bumped into
   var MAX_SPEED = 6000;    // safety cap so silly numbers cannot freeze the game
 
-  STK.createPlayer = function (level) {
+  STK.createPlayer = function (level, tuning) {
     return {
       x: level.start.x, y: level.start.y, vx: 0, vy: 0, facing: 1,
       state: 'ground', rotation: 0,
@@ -21,7 +21,10 @@
       flipTime: 0,         // how long the current flip has been going
       flipQueued: 0,       // a flip pressed during a flip, waiting its turn
       crashTime: 0,        // time left lying on the ground after a crash
-      trampolineId: null   // the trampoline that threw the figure, while still in the air from it
+      trampolineId: null,  // the trampoline that threw the figure, while still in the air from it
+      sprint: tuning ? tuning.sprintSeconds : 0,   // seconds of sprint left in the bar
+      sprinting: false,    // running at sprint speed right now
+      sprintSpent: false   // the bar ran out; let go of the sprint key before it fills again
     };
   };
 
@@ -114,7 +117,7 @@
   function jump(world, p) {
     var t = world.tuning;
     p.vy = -Math.sqrt(2 * t.gravity * t.jumpHeight);
-    p.carry = p.state === 'ground' ? 0 : Math.abs(p.vx);   // a slide or a ride keeps its speed
+    p.carry = p.state === 'ground' && !p.sprinting ? 0 : Math.abs(p.vx);   // a sprint, a slide or a ride keeps its speed
     p.state = 'air'; p.groundId = null; p.coyote = 0; p.buffer = 0;
   }
 
@@ -192,7 +195,7 @@
   }
 
   function leaveGround(world, p) {
-    p.carry = p.state === 'slide' ? Math.abs(p.vx) : 0;
+    p.carry = p.state === 'slide' || p.sprinting ? Math.abs(p.vx) : 0;
     p.state = 'air'; p.groundId = null; p.vy = 0; p.coyote = world.tuning.coyoteTime;
   }
 
@@ -200,7 +203,7 @@
 
   function steer(world, p, input) {
     var dir = heldDirection(input);
-    p.vx = dir * world.tuning.runSpeed;
+    p.vx = dir * (p.sprinting ? world.tuning.sprintSpeed : world.tuning.runSpeed);
     if (dir) p.facing = dir;
   }
 
@@ -211,6 +214,16 @@
     if (dir && going && dir !== going) p.carry = 0;
     if (dir) { p.vx = dir * Math.max(world.tuning.runSpeed, p.carry); p.facing = dir; }
     else p.vx = going * p.carry;
+  }
+
+  // Sprinting empties the bar; not sprinting fills it, more slowly. An emptied bar waits for the key to be let go.
+  function sprintStep(p, input, t, dt) {
+    if (!input.held.sprint) p.sprintSpent = false;
+    p.sprinting = !!input.held.sprint && p.state === 'ground' && heldDirection(input) !== 0 && p.sprint > 0 && !p.sprintSpent;
+    if (p.sprinting) {
+      p.sprint = Math.max(0, p.sprint - dt);
+      if (p.sprint === 0) p.sprintSpent = true;
+    } else if (!p.sprintSpent) p.sprint = Math.min(t.sprintSeconds, p.sprint + dt * t.sprintSeconds / t.sprintCooldown);
   }
 
   function slideStep(world, p, dt, events) {
@@ -247,8 +260,14 @@
     if (onGround(p) && p.groundId !== null && world.pieces[p.groundId].type === 'movingPlatform')
       p.y = world.pieces[p.groundId].y + world.pieces[p.groundId].offsetY;
 
+    // Standing on a crumbling platform starts its countdown.
+    if (onGround(p) && p.groundId !== null && world.pieces[p.groundId].type === 'crumblePlatform' &&
+        world.pieces[p.groundId].steppedAt === null) world.pieces[p.groundId].steppedAt = world.time;
+
     if (input.pressed.jump) p.buffer = t.jumpBuffer;
     else p.buffer = Math.max(0, p.buffer - dt);
+
+    sprintStep(p, input, t, dt);
 
     // Decide what the figure is trying to do.
     if (p.state === 'ground') {
@@ -279,6 +298,9 @@
     // Work out the move for this step, then take it in small pieces.
     var dx = p.vx * dt, dy = 0;
     if (p.state === 'air' || p.state === 'dive') {
+      // A fan blows a figure in the air upwards, up to the fan's power.
+      var fan = STK.overlapping(world, STK.playerRect(world), 'fan');
+      if (fan && p.vy > -fan.power) p.vy = Math.max(-fan.power, p.vy - 3 * t.gravity * dt);
       dy = p.vy * dt + 0.5 * t.gravity * dt * dt;
       p.vy = Math.min(MAX_SPEED, p.vy + t.gravity * dt);
     }
@@ -303,7 +325,8 @@
     if (p.state === 'ground') { events.push({ type: 'grounded' }); p.ridden = {}; }
     else if (p.state === 'slide') p.ridden = {};
     if (STK.overlapping(world, STK.playerRect(world), 'finish')) events.push({ type: 'finish' });
-    if (p.y > world.level.fallY) events.push({ type: 'fell' });
+    if (p.y > world.level.fallY || STK.overlapping(world, STK.playerRect(world), 'spikes') ||
+        STK.overlapping(world, STK.playerRect(world), 'grass') || STK.overlapping(world, STK.playerRect(world), 'water')) events.push({ type: 'fell' });
     return events;
   };
 })();

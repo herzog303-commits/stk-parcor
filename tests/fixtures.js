@@ -7,6 +7,7 @@ STK.fixtures = {
       slideSeconds: 0.5, slideSpeed: 420, rampSlideBoost: 600,
       diveSpeed: 520, diveDrop: 100, wallRideSpeed: 400,
       flipSeconds: 0.4, crashSeconds: 0.6, trampolinePower: 900, trampolineAngle: 25,
+      sprintSpeed: 450, sprintSeconds: 4, sprintCooldown: 8,
       bodyWidth: 24, standHeight: 60, lowHeight: 24,
       points: { frontFlip: 100, backFlip: 100, wallRide: 50, dive: 40, slideUnder: 30 }, chainCap: 5,
       clothes: {

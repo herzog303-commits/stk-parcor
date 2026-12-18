@@ -21,7 +21,7 @@
     try { storage = window.localStorage; } catch (e) { storage = null; }
     var tuning = STK.tuning, levels = STK.levels;
     var save = STK.loadSave(storage, tuning, levels.length);
-    var keys = STK.createKeys();
+    var keys = STK.createKeys(tuning.keys);
 
     var screen = 'menu', menu = null, run = null, levelIndex = 0, result = null, debug = false;
     var last = null, clock = 0;
@@ -38,11 +38,12 @@
     }
     function finish() {
       var wasOpen = STK.isLevelOpen(save, levelIndex + 1);
-      var banked = STK.bankRun(save, levelIndex, run.finalScore, tuning);
+      var banked = STK.bankRun(save, levelIndex, run.finalScore, tuning, run.finalTime);
       STK.storeSave(storage, save);
       result = {
         levelName: levels[levelIndex].name, score: run.finalScore, best: save.best[levelIndex],
         newBest: banked.newBest, unlocked: banked.unlocked,
+        time: run.finalTime, bestTime: save.times[levelIndex], newBestTime: banked.newBestTime,
         nextOpen: levelIndex + 1 < levels.length && !wasOpen,
         nextNumber: levelIndex + 2
       };
@@ -89,7 +90,7 @@
       } else if (screen === 'results') {
         var input = keys.frame();
         if (input.pressed.restart) play(levelIndex);
-        else if (input.pressed.enter || input.pressed.space) showMenu();
+        else if (input.pressed.enter) showMenu();
         else if (STK.drawResults) STK.drawResults(ctx, result);
         else {
           ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, STK.VIEW_W, STK.VIEW_H);

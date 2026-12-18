@@ -6,9 +6,10 @@
       var state = Object.assign({}, piece, { id: i });
       if (piece.type === 'trampoline') { state.fallen = false; state.fallenAt = null; }
       if (piece.type === 'movingPlatform') { state.offsetY = 0; state.moved = 0; }
+      if (piece.type === 'crumblePlatform') { state.steppedAt = null; state.fallen = false; state.fallenAt = null; }
       world.pieces.push(state);
     });
-    if (STK.createPlayer) world.player = STK.createPlayer(level);
+    if (STK.createPlayer) world.player = STK.createPlayer(level, tuning);
     return world;
   };
 
@@ -16,6 +17,10 @@
   STK.movePieces = function (world, dt) {
     world.time += dt;
     world.pieces.forEach(function (p) {
+      // A crumbling platform drops a moment after it is first stood on.
+      if (p.type === 'crumblePlatform' && !p.fallen && p.steppedAt !== null && world.time - p.steppedAt >= p.seconds) {
+        p.fallen = true; p.fallenAt = world.time;
+      }
       if (p.type !== 'movingPlatform') return;
       var phase = (world.time % p.seconds) / p.seconds;
       var offset = p.moveY * (phase < 0.5 ? phase * 2 : 2 - phase * 2);
@@ -27,7 +32,7 @@
   STK.solidRects = function (world) {
     var out = [];
     world.pieces.forEach(function (p) {
-      if (p.type === 'platform' || p.type === 'hangingWall') out.push({ x: p.x, y: p.y, w: p.w, h: p.h, id: p.id });
+      if (p.type === 'platform' || p.type === 'hangingWall' || (p.type === 'crumblePlatform' && !p.fallen)) out.push({ x: p.x, y: p.y, w: p.w, h: p.h, id: p.id });
       else if (p.type === 'movingPlatform') out.push({ x: p.x, y: p.y + p.offsetY, w: p.w, h: p.h, id: p.id });
       else if (p.type === 'gapWall') {
         if (p.gapY > p.y) out.push({ x: p.x, y: p.y, w: p.w, h: p.gapY - p.y, id: p.id });

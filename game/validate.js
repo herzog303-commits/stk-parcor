@@ -3,7 +3,7 @@
 (function () {
   var NUMBERS = ['runSpeed', 'jumpHeight', 'gravity', 'coyoteTime', 'jumpBuffer', 'slideSeconds', 'slideSpeed',
     'rampSlideBoost', 'diveSpeed', 'diveDrop', 'wallRideSpeed', 'flipSeconds', 'crashSeconds',
-    'trampolinePower', 'trampolineAngle', 'bodyWidth', 'standHeight', 'lowHeight'];
+    'trampolinePower', 'trampolineAngle', 'sprintSpeed', 'sprintSeconds', 'sprintCooldown', 'bodyWidth', 'standHeight', 'lowHeight'];
   var POINTS = ['frontFlip', 'backFlip', 'wallRide', 'dive', 'slideUnder'];
   var SLOTS = ['head', 'body', 'legs'];
   var PIECES = {
@@ -14,7 +14,12 @@
     blueWall: ['x', 'y', 'w', 'h'],
     movingPlatform: ['x', 'y', 'w', 'h', 'moveY', 'seconds'],
     gapWall: ['x', 'y', 'w', 'h', 'gapY', 'gapH'],
-    finish: ['x', 'y', 'w', 'h']
+    finish: ['x', 'y', 'w', 'h'],
+    spikes: ['x', 'y', 'w', 'h'],
+    crumblePlatform: ['x', 'y', 'w', 'h', 'seconds'],
+    fan: ['x', 'y', 'w', 'h', 'power'],
+    grass: ['x', 'y', 'w', 'h'],
+    water: ['x', 'y', 'w', 'h']
   };
   STK.PIECE_KINDS = Object.keys(PIECES);
 
@@ -27,6 +32,29 @@
       if (!isNumber(t[name]) || t[name] <= 0)
         out.push(file + name + ' must be a number bigger than 0 (it is ' + show(t[name]) + ')');
     });
+    if (t.keys !== undefined) {
+      var used = {};
+      (STK.KEY_ACTIONS || []).forEach(function (name) {
+        var list = t.keys ? t.keys[name] : null;
+        if (!Array.isArray(list) || !list.length) {
+          out.push(file + 'keys.' + name + " must be a list with at least one key, like ['W'] (it is " + show(list) + ')');
+          return;
+        }
+        list.forEach(function (keyName) {
+          var codes = STK.keyCodes(keyName);
+          if (!codes) {
+            out.push(file + 'keys.' + name + ' has ' + show(keyName) +
+              ', which is not a key the game knows. Use a letter, a number, Space, Shift, Enter, Up Arrow, Down Arrow, Left Arrow or Right Arrow');
+            return;
+          }
+          codes.forEach(function (code) {
+            if (used[code] && used[code] !== name)
+              out.push(file + show(keyName) + ' is used for both keys.' + used[code] + ' and keys.' + name + '. One key can only do one thing');
+            used[code] = name;
+          });
+        });
+      });
+    }
     var points = t.points || {};
     POINTS.forEach(function (name) {
       if (!isNumber(points[name]) || points[name] < 0)
@@ -72,7 +100,7 @@
       }
       fields.forEach(function (f) {
         if (!isNumber(piece[f])) out.push(where + ' (' + piece.type + '): ' + f + ' must be a number (it is ' + show(piece[f]) + ')');
-        else if ((f === 'w' || f === 'h' || f === 'seconds' || f === 'gapH') && piece[f] <= 0)
+        else if ((f === 'w' || f === 'h' || f === 'seconds' || f === 'gapH' || f === 'power') && piece[f] <= 0)
           out.push(where + ' (' + piece.type + '): ' + f + ' must be bigger than 0 (it is ' + show(piece[f]) + ')');
       });
     });

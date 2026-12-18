@@ -19,7 +19,7 @@ test('missing points entry', () => {
 test('unknown piece type', () => {
   const l = STK.fixtures.flat([{type:'trampolin', x:1, y:1, w:1}]);
   assertEqual(STK.validate(STK.fixtures.tuning(), [l]),
-    ['Level 1 "Test", piece 3: "trampolin" is not a kind of piece. Kinds: platform, ramp, trampoline, hangingWall, blueWall, movingPlatform, gapWall, finish']);
+    ['Level 1 "Test", piece 3: "trampolin" is not a kind of piece. Kinds: platform, ramp, trampoline, hangingWall, blueWall, movingPlatform, gapWall, finish, spikes, crumblePlatform, fan, grass, water']);
 });
 test('piece missing a field', () => {
   const l = STK.fixtures.flat([{type:'trampoline', x:1, y:1}]);
@@ -40,4 +40,15 @@ test('a level file that did not load is named', () =>
     ['design/levels/level2.js did not load. Look for a typo such as a missing comma or bracket.']));
 test('all level files loaded means nothing is missing', () =>
   assertEqual(STK.missingFiles(['file:///g/design/levels/level1.js'], ['file:///g/design/levels/level1.js']), []));
+test('keys: a made-up key name, a missing action and one key doing two things are all reported', () => {
+  const t = STK.fixtures.tuning();
+  t.keys = Object.assign({}, STK.DEFAULT_KEYS, { jump: ['Banana'] });
+  assertEqual(STK.validate(t, [STK.fixtures.flat()]).length, 1); assertTrue(STK.validate(t, [STK.fixtures.flat()])[0].includes('"Banana"'));
+  t.keys = Object.assign({}, STK.DEFAULT_KEYS); delete t.keys.slide;
+  assertTrue(STK.validate(t, [STK.fixtures.flat()])[0].includes('keys.slide'));
+  t.keys = Object.assign({}, STK.DEFAULT_KEYS, { jump: ['W'], slide: ['w'] });
+  assertTrue(STK.validate(t, [STK.fixtures.flat()])[0].includes('both'));
+  t.keys = Object.assign({}, STK.DEFAULT_KEYS); assertEqual(STK.validate(t, [STK.fixtures.flat()]), []);
+});
+test('the real design file lists its keys', () => assertEqual(Object.keys(STK.tuning.keys).sort(), Object.keys(STK.DEFAULT_KEYS).sort()));
 }

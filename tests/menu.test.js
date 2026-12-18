@@ -8,22 +8,22 @@ test('menu starts on the level row with level 1 chosen', () => {
 test('W and S move between rows and stop at the ends', () => {
   const m = STK.createMenu(fresh(), T, levels, 0);
   STK.updateMenu(m, F.press('down')); assertEqual(m.row, 3);
-  STK.updateMenu(m, F.press('jump')); STK.updateMenu(m, F.press('jump')); assertEqual(m.row, 1);
-  STK.updateMenu(m, F.press('jump')); STK.updateMenu(m, F.press('jump')); assertEqual(m.row, 0);
+  STK.updateMenu(m, F.press('up')); STK.updateMenu(m, F.press('up')); assertEqual(m.row, 1);
+  STK.updateMenu(m, F.press('up')); STK.updateMenu(m, F.press('up')); assertEqual(m.row, 0);
 });
 test('D on a clothes row changes the outfit and marks it to be saved', () => {
   const s = fresh(); STK.bankRun(s, 0, 500, T); const m = STK.createMenu(s, T, levels, 0);
-  m.row = 0; STK.updateMenu(m, F.press('right')); assertEqual(s.outfit.head, 1); assertEqual(m.changed, true);
+  m.row = 0; STK.updateMenu(m, F.press('menuRight')); assertEqual(s.outfit.head, 1); assertEqual(m.changed, true);
 });
 test('locked clothes cannot be chosen', () => {
   const s = fresh(); const m = STK.createMenu(s, T, levels, 0);
-  m.row = 0; STK.updateMenu(m, F.press('right')); assertEqual(s.outfit.head, 0);
+  m.row = 0; STK.updateMenu(m, F.press('menuRight')); assertEqual(s.outfit.head, 0);
 });
 test('the level row only moves between open levels', () => {
   const s = fresh(); STK.bankRun(s, 0, 10, T); const m = STK.createMenu(s, T, levels, 0);
-  STK.updateMenu(m, F.press('right')); assertEqual(m.level, 1);
-  STK.updateMenu(m, F.press('right')); assertEqual(m.level, 1);
-  STK.updateMenu(m, F.press('left')); STK.updateMenu(m, F.press('left')); assertEqual(m.level, 0);
+  STK.updateMenu(m, F.press('menuRight')); assertEqual(m.level, 1);
+  STK.updateMenu(m, F.press('menuRight')); assertEqual(m.level, 1);
+  STK.updateMenu(m, F.press('menuLeft')); STK.updateMenu(m, F.press('menuLeft')); assertEqual(m.level, 0);
 });
 test('Enter plays the chosen level', () => {
   const s = fresh(); STK.bankRun(s, 0, 10, T); const m = STK.createMenu(s, T, levels, 1);

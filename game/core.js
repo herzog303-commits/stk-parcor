@@ -3,7 +3,7 @@ var STK = {
   STEP: 1 / 120,      // seconds per rules step
   levels: [],
   tuning: null,
-  ACTIONS: ['left', 'right', 'jump', 'space', 'shift', 'front', 'back', 'restart', 'enter', 'down', 'escape', 'debug']
+  ACTIONS: ['left', 'right', 'jump', 'space', 'shift', 'front', 'back', 'sprint', 'restart', 'enter', 'down', 'escape', 'debug']
 };
 
 STK.loadedLevelFiles = [];   // which level files really loaded, so a broken one can be named

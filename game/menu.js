@@ -30,11 +30,11 @@
   // Returns { play: levelIndex } when the player starts a level, otherwise null.
   STK.updateMenu = function (menu, input) {
     var p = input.pressed;
-    if (p.jump) menu.row = Math.max(0, menu.row - 1);
+    if (p.up) menu.row = Math.max(0, menu.row - 1);
     if (p.down) menu.row = Math.min(LEVEL_ROW, menu.row + 1);
-    if (p.left || p.back) change(menu, -1);
-    if (p.right || p.front) change(menu, 1);
-    if (p.enter || p.space) return { play: menu.level };
+    if (p.menuLeft) change(menu, -1);
+    if (p.menuRight) change(menu, 1);
+    if (p.enter) return { play: menu.level };
     return null;
   };
 
@@ -88,24 +88,30 @@
       text(ctx, item.name, figX + 150, y - 10, 18, color, 'left', on);
       var open = list.filter(function (it) { return STK.isUnlocked(it, save); }).length;
       var locked = nextLocked(list, save);
-      text(ctx, open + ' of ' + list.length + (locked ? '   next: ' + locked.name + ' · ' + locked.score : ''),
+      text(ctx, open + ' of ' + list.length + (locked ? ' · next at ' + locked.score : ''),
         figX + 150, y + 12, 12, GREY, 'left');
     });
 
     // The levels.
     var listX = 650, listW = 280, top = 130;
+    // Five levels show at a time. The list slides to keep the chosen one in view.
+    var count = menu.levels.length, shown = Math.min(5, count), pitch = 58, rowH = pitch - 8, small = false;
+    var first = Math.max(0, Math.min(count - shown, menu.level - 2));
     text(ctx, 'LEVELS', listX, top - 22, 16, GREY, 'left', true);
+    if (count > shown) text(ctx, (first > 0 ? '▲ ' : '  ') + (first + 1) + ' to ' + (first + shown) + ' of ' + count + (first + shown < count ? ' ▼' : '  '),
+      listX + listW, top - 22, 13, GREY, 'right');
     menu.levels.forEach(function (level, i) {
-      var y = top + i * 58, open = STK.isLevelOpen(save, i), chosen = menu.level === i;
+      if (i < first || i >= first + shown) return;
+      var y = top + (i - first) * pitch, open = STK.isLevelOpen(save, i), chosen = menu.level === i;
       ctx.lineWidth = 2;
       ctx.strokeStyle = chosen ? (menu.row === LEVEL_ROW ? BLUE : '#fff') : '#333';
-      ctx.strokeRect(listX, y, listW, 48);
-      text(ctx, (i + 1) + '  ' + level.name, listX + 14, y + 17, 18, open ? '#fff' : GREY, 'left', chosen);
-      text(ctx, open ? (save.finished[i] ? 'best ' + save.best[i] : 'not finished yet')
-        : 'Finish ' + menu.levels[i - 1].name + ' first', listX + 14, y + 36, 12, GREY, 'left');
-      menu.hits.push({ x: listX, y: y, w: listW, h: 48, level: i });
+      ctx.strokeRect(listX, y, listW, rowH);
+      text(ctx, (i + 1) + '  ' + level.name, listX + 14, y + (small ? 13 : 17), small ? 15 : 18, open ? '#fff' : GREY, 'left', chosen);
+      text(ctx, open ? (save.finished[i] ? 'best score ' + save.best[i] + (save.times && save.times[i] ? ' · best time ' + STK.formatTime(save.times[i]) : '') : 'not finished yet')
+        : 'Finish ' + menu.levels[i - 1].name + ' first', listX + 14, y + (small ? 29 : 36), small ? 11 : 12, GREY, 'left');
+      menu.hits.push({ x: listX, y: y, w: listW, h: rowH, level: i });
     });
-    var playY = top + menu.levels.length * 58 + 10;
+    var playY = top + shown * pitch + 8;
     ctx.fillStyle = menu.row === LEVEL_ROW ? BLUE : '#fff'; ctx.fillRect(listX, playY, listW, 44);
     text(ctx, 'PLAY', listX + listW / 2, playY + 23, 22, '#000', 'center', true);
     menu.hits.push({ x: listX, y: playY, w: listW, h: 44, play: true });
@@ -117,17 +123,21 @@
       if (item && (!soonest || item.score < soonest.score)) soonest = item;
     });
     text(ctx, 'Total score ' + total + (soonest ? '      Next unlock: ' + soonest.name + ' at ' + soonest.score : ''),
-      W / 2, 468, 16, '#fff', 'center');
-    text(ctx, 'W/S choose · A/D change · Enter play', W / 2, 510, 14, GREY, 'center');
+      W / 2, 496, 16, '#fff', 'center');
+    text(ctx, 'W/S or arrows choose · A/D or arrows change · Enter play', W / 2, 522, 13, GREY, 'center');
   };
 
   STK.drawResults = function (ctx, result) {
     var W = STK.VIEW_W, H = STK.VIEW_H, y = 110;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    text(ctx, result.levelName + ' complete!', W / 2, y, 40, '#fff', 'center', true); y += 80;
+    text(ctx, result.levelName + ' complete!', W / 2, y, 40, '#fff', 'center', true); y += 64;
     text(ctx, 'Score ' + result.score, W / 2, y, 34, '#fff', 'center', true); y += 46;
     text(ctx, 'Best ' + result.best + (result.newBest ? '   New best!' : ''), W / 2, y, 22, result.newBest ? BLUE : GREY, 'center'); y += 50;
+    if (typeof result.time === 'number') {
+      text(ctx, 'Time ' + STK.formatTime(result.time), W / 2, y, 34, '#fff', 'center', true); y += 46;
+      text(ctx, 'Best ' + STK.formatTime(result.bestTime) + (result.newBestTime ? '   New best!' : ''), W / 2, y, 22, result.newBestTime ? BLUE : GREY, 'center'); y += 50;
+    }
     (result.unlocked || []).forEach(function (name) {
       text(ctx, 'Unlocked: ' + name, W / 2, y, 22, BLUE, 'center', true); y += 32;
     });

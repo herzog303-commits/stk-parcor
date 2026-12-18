@@ -28,4 +28,19 @@ test('leftover time carries to the next frame', () => {
   const run = STK.createRun(F.flat(), T()); let asked = 0; const keys = {frame: () => { asked++; return STK.noInput(); }};
   STK.advance(run, keys, 0.006); assertEqual(asked, 0); STK.advance(run, keys, 0.006); assertEqual(asked, 1);
 });
+test('the clock counts play time and stops at the finish', () => {
+  const l = F.flat(); l.start = {x:2700, y:400}; const run = STK.createRun(l, T());
+  assertEqual(run.time, 0); steps(run, 60, STK.noInput()); assertNear(run.time, 0.5, 0.001);
+  steps(run, 600, F.hold('right')); assertEqual(run.status, 'finished');
+  assertNear(run.finalTime, run.time, 1e-9); assertTrue(run.finalTime > 0.9 && run.finalTime < 1.4, String(run.finalTime));
+  const t = run.time; steps(run, 60, STK.noInput()); assertEqual(run.time, t);
+});
+test('falling or pressing R puts the clock back to zero', () => {
+  const run = STK.createRun(F.flat(), T()); steps(run, 120, STK.noInput()); steps(run, 1, F.press('restart'));
+  assertEqual(run.time, 0); steps(run, 12, STK.noInput()); assertNear(run.time, 0.1, 0.001);
+});
+test('times are written as minutes, seconds and hundredths', () => {
+  assertEqual(STK.formatTime(0), '0:00.00'); assertEqual(STK.formatTime(7.256), '0:07.25');
+  assertEqual(STK.formatTime(83.5), '1:23.50'); assertEqual(STK.formatTime(59.999), '0:59.99');
+});
 }
